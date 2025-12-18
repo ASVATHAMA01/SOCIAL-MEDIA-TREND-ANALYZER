@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Media Trend Analyzer - Simple Version</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/papa-parse/5.4.1/papaparse.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 15px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; font-size: 14px; }
+        .section { margin-bottom: 30px; padding: 20px; background: #f9f9f9; border-radius: 10px; border-left: 4px solid #667eea; }
+        .section h2 { color: #333; font-size: 16px; margin-bottom: 15px; }
+        input[type="text"], input[type="password"], input[type="file"], select {
+            width: 100%; padding: 10px; margin: 10px 0; border: 2px solid #ddd; border-radius: 5px; font-size: 14px;
+        }
+        input[type="text"]:focus, input[type="password"]:focus, select:focus { outline: none; border-color: #667eea; }
+        button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px 25px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-right: 10px; margin-top: 10px; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hidden { display: none; }
+        .message { padding: 15px; border-radius: 5px; margin: 15px 0; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #28a745; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 15px 0; }
+        .card { padding: 15px; border: 2px solid #ddd; border-radius: 8px; text-align: center; cursor: pointer; transition: all 0.3s; }
+        .card:hover { background: #f0f0f0; transform: translateY(-2px); }
+        .card.selected { border-color: #667eea; background: #e8eef9; font-weight: bold; }
+        .results { margin-top: 30px; }
+        .result-item { padding: 10px; background: white; margin: 10px 0; border-left: 3px solid #667eea; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #667eea; color: white; }
+        tr:hover { background: #f5f5f5; }
+        .chart-container { position: relative; height: 300px; margin: 20px 0; }
+        @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Social Media Trend Analyzer</h1>
+        <p class="subtitle">Simple | Fast | Easy to Use</p>
+
+        <!-- LOGIN -->
+        <div id="loginSection" class="section">
+            <h2>🔐 Step 1: Login</h2>
+            <input type="text" id="username" placeholder="User ID (123456789)" />
+            <input type="password" id="password" placeholder="Password (123456789)" />
+            <button onclick="login()">Login ▶️</button>
+        </div>
+
+        <!-- UPLOAD -->
+        <div id="uploadSection" class="section hidden">
+            <h2>📤 Step 2: Upload CSV File</h2>
+            <input type="file" id="fileInput" accept=".csv" />
+            <p style="color:#666; font-size:12px; margin-top:10px;">👉 Upload the sample_dataset.csv file or your own CSV</p>
+            <div id="uploadMessage"></div>
+        </div>
+
+        <!-- PLATFORM -->
+        <div id="platformSection" class="section hidden">
+            <h2>📱 Step 3: Select Platform</h2>
+            <div class="grid" id="platformGrid"></div>
+            <div id="platformMessage"></div>
+        </div>
+
+        <!-- CONTENT -->
+        <div id="contentSection" class="section hidden">
+            <h2>🎬 Step 4: Select Content Type</h2>
+            <div class="grid" id="contentGrid"></div>
+            <div id="contentMessage"></div>
+            <button onclick="viewResults()">View Results 📊</button>
+        </div>
+
+        <!-- RESULTS -->
+        <div id="resultsSection" class="section hidden results">
+            <h2>📈 Results for <span id="resultTitle"></span></h2>
+            <div id="resultsContent"></div>
+            <div class="chart-container">
+                <canvas id="myChart"></canvas>
+            </div>
+            <button onclick="downloadCSV()">⬇️ Download Results</button>
+            <button onclick="location.reload()">🔄 Start Over</button>
+        </div>
+    </div>
+
+    <script>
+        const platforms = [
+            { name: 'TikTok', emoji: '🎵' },
+            { name: 'YouTube', emoji: '▶️' },
+            { name: 'Instagram', emoji: '📷' },
+            { name: 'Twitter', emoji: '𝕏' },
+            { name: 'Snapchat', emoji: '👻' },
+            { name: 'Reddit', emoji: '🤖' },
+            { name: 'Pinterest', emoji: '📌' },
+            { name: 'LinkedIn', emoji: '💼' },
+            { name: 'Twitch', emoji: '🎮' },
+            { name: 'BeReal', emoji: '📱' }
+        ];
+
+        const contents = [
+            'Dancing', 'Gaming', 'Challenge', 'Travel', 'Vlog',
+            'Anime', 'Songs', 'Fun', 'Sports', 'Fashion',
+            'Food', 'Technology', 'Music', 'Fitness'
+        ];
+
+        let allData = [];
+        let selectedPlatform = null;
+        let selectedContent = null;
+        let chart = null;
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            uploadFile(e.target.files[0]);
+        });
+
+        function login() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            
+            if (user === '123456789' && pass === '123456789') {
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('uploadSection').classList.remove('hidden');
+                showMessage('✅ Login successful!', 'success', 'uploadMessage');
+            } else {
+                showMessage('❌ Invalid credentials! Use 123456789', 'error', 'uploadMessage');
+            }
+        }
+
+        function uploadFile(file) {
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    Papa.parse(e.target.result, {
+                        header: true,
+                        skipEmptyLines: true,
+                        complete: function(results) {
+                            allData = results.data.filter(row => row.platform && row.platform.trim());
+                            
+                            if (allData.length > 0) {
+                                showMessage('✅ Loaded ' + allData.length + ' records!', 'success', 'uploadMessage');
+                                
+                                // Show platforms
+                                document.getElementById('uploadSection').classList.add('hidden');
+                                document.getElementById('platformSection').classList.remove('hidden');
+                                initPlatforms();
+                            } else {
+                                showMessage('❌ No valid data found!', 'error', 'uploadMessage');
+                            }
+                        }
+                    });
+                } catch(err) {
+                    showMessage('❌ Error: ' + err.message, 'error', 'uploadMessage');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function initPlatforms() {
+            const grid = document.getElementById('platformGrid');
+            grid.innerHTML = '';
+            platforms.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.textContent = p.emoji + ' ' + p.name;
+                card.onclick = () => selectPlatform(p.name, card);
+                grid.appendChild(card);
+            });
+        }
+
+        function selectPlatform(name, element) {
+            selectedPlatform = name;
+            document.querySelectorAll('#platformGrid .card').forEach(c => c.classList.remove('selected'));
+            element.classList.add('selected');
+            
+            showMessage('✅ Selected: ' + name, 'success', 'platformMessage');
+            
+            document.getElementById('platformSection').classList.add('hidden');
+            document.getElementById('contentSection').classList.remove('hidden');
+            initContents();
+        }
+
+        function initContents() {
+            const grid = document.getElementById('contentGrid');
+            grid.innerHTML = '';
+            contents.forEach(c => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.textContent = c;
+                card.onclick = () => selectContent(c, card);
+                grid.appendChild(card);
+            });
+        }
+
+        function selectContent(name, element) {
+            selectedContent = name;
+            document.querySelectorAll('#contentGrid .card').forEach(c => c.classList.remove('selected'));
+            element.classList.add('selected');
+            showMessage('✅ Selected: ' + name, 'success', 'contentMessage');
+        }
+
+        function viewResults() {
+            if (!selectedContent) {
+                showMessage('❌ Please select a content type!', 'error', 'contentMessage');
+                return;
+            }
+
+            // Filter data
+            const filtered = allData.filter(row => 
+                row.platform === selectedPlatform && row.content_type === selectedContent
+            );
+
+            if (filtered.length === 0) {
+                showMessage('❌ No data for this combination!', 'error', 'contentMessage');
+                return;
+            }
+
+            // Get top songs
+            const songs = {};
+            filtered.forEach(row => {
+                if (!songs[row.song_name]) songs[row.song_name] = 0;
+                songs[row.song_name]++;
+            });
+            const topSong = Object.entries(songs).sort((a,b) => b[1]-a[1])[0];
+
+            // Get hashtags
+            const hashtags = {};
+            filtered.forEach(row => {
+                if (!hashtags[row.hashtag]) hashtags[row.hashtag] = 0;
+                hashtags[row.hashtag] += parseInt(row.usage_count || 0);
+            });
+            const topTags = Object.entries(hashtags).sort((a,b) => b[1]-a[1]).slice(0, 5);
+
+            // Show results
+            let html = `
+                <div class="result-item">
+                    <strong>🎵 Top Song:</strong> ${topSong[0]} (${topSong[1]} mentions)
+                </div>
+                <div class="result-item">
+                    <strong>🏷️ Top Hashtags:</strong><br/>
+            `;
+            topTags.forEach((tag, i) => {
+                html += `${i+1}. <strong>${tag[0]}</strong> - ${tag[1]} uses<br/>`;
+            });
+            html += `</div>`;
+
+            document.getElementById('resultTitle').textContent = selectedPlatform + ' 📱 ' + selectedContent;
+            document.getElementById('resultsContent').innerHTML = html;
+
+            // Chart
+            if (chart) chart.destroy();
+            const ctx = document.getElementById('myChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: topTags.map(t => t[0]),
+                    datasets: [{
+                        label: 'Hashtag Usage',
+                        data: topTags.map(t => t[1]),
+                        backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+            });
+
+            document.getElementById('contentSection').classList.add('hidden');
+            document.getElementById('resultsSection').classList.remove('hidden');
+        }
+
+        function downloadCSV() {
+            const filtered = allData.filter(row => 
+                row.platform === selectedPlatform && row.content_type === selectedContent
+            );
+            
+            if (filtered.length === 0) return;
+            
+            let csv = 'platform,content_type,song_name,artist,hashtag,usage_count,date,engagement,region\n';
+            filtered.forEach(row => {
+                csv += `${row.platform},${row.content_type},${row.song_name},${row.artist},${row.hashtag},${row.usage_count},${row.date},${row.engagement},${row.region}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `trends_${selectedPlatform}_${selectedContent}.csv`;
+            a.click();
+        }
+
+        function showMessage(msg, type, elementId) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = `<div class="message ${type}">${msg}</div>`;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Media Trend Analyzer 🚀</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page {
+            display: none;
+            padding: 50px 40px;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: #333;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .login-form {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        .upload-section {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            background: #eef0ff;
+            transform: scale(1.02);
+        }
+
+        .upload-area.active {
+            background: #e0e7ff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .upload-text {
+            color: #333;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .upload-status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+
+        .platforms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .platform-card {
+            padding: 25px;
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            background: white;
+            user-select: none;
+        }
+
+        .platform-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .platform-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .platform-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .platform-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .content-card {
+            padding: 20px;
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            background: white;
+            user-select: none;
+        }
+
+        .content-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .content-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .content-emoji {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .content-name {
+            font-weight: 600;
+            font-size: 1em;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: center;
+        }
+
+        .btn-small {
+            padding: 12px 30px;
+            font-size: 1em;
+            min-width: 120px;
+        }
+
+        .results-section {
+            margin: 30px 0;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .result-item {
+            padding: 10px 0;
+            color: #555;
+            font-size: 1.1em;
+        }
+
+        .result-item strong {
+            color: #667eea;
+        }
+
+        .chart-container {
+            position: relative;
+            min-height: 400px;
+            height: 400px;
+            max-width: 100%;
+            margin: 30px 0;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #trendChart {
+            min-height: 350px !important;
+            height: 350px !important;
+            max-width: 100% !important;
+            display: block;
+        }
+
+        .info-message {
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .info-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffc107;
+        }
+
+        .info-success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .navigation-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: space-between;
+        }
+
+        .btn-next,
+        .btn-back {
+            flex: 1;
+            padding: 15px;
+        }
+
+        .btn-next:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .emoji-header {
+            font-size: 3em;
+            text-align: center;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+        }
+
+        .modal-title {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            margin-top: 15px;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 33.33%;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .page-indicator {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 20px;
+            }
+
+            .page {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .platforms-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .content-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- LOGIN PAGE -->
+        <div class="page active" id="loginPage">
+            <div class="emoji-header">🔐</div>
+            <div class="header">
+                <h1>Social Media Trend Analyzer</h1>
+                <p>Discover What's Trending! 📊✨</p>
+            </div>
+            <div class="login-form">
+                <div class="input-group">
+                    <label for="username">👤 User ID</label>
+                    <input type="text" id="username" placeholder="Enter your ID">
+                </div>
+                <div class="input-group">
+                    <label for="password">🔑 Password</label>
+                    <input type="password" id="password" placeholder="Enter your password">
+                </div>
+                <button class="btn btn-primary" onclick="handleLogin()">Login 🚀</button>
+
+            </div>
+        </div>
+
+        <!-- UPLOAD DATASET PAGE -->
+        <div class="page" id="uploadPage">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 33.33%;"></div>
+            </div>
+            <div class="page-indicator">Step 1 of 3: Upload Dataset</div>
+            <div class="emoji-header">📤</div>
+            <div class="header">
+                <h1>Upload Your Dataset</h1>
+                <p>Upload a CSV file to analyze trends! 📈</p>
+            </div>
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">Click to upload your CSV file</div>
+                    <p style="color: #999; margin-top: 10px;">or drag and drop</p>
+                </div>
+                <input type="file" id="fileInput" accept=".csv" style="display: none;">
+                <div id="uploadStatus"></div>
+            </div>
+            <button class="btn btn-primary" id="nextBtn1" onclick="goToPage('platformPage')" disabled
+                style="margin-top: 30px;">
+                Continue to Platforms 📱
+            </button>
+        </div>
+
+        <!-- PLATFORM SELECTION PAGE -->
+        <div class="page" id="platformPage">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 66.66%;"></div>
+            </div>
+            <div class="page-indicator">Step 2 of 3: Select Platform</div>
+            <div class="emoji-header">📱</div>
+            <div class="header">
+                <h1>Select Social Media Platform</h1>
+                <p>Choose one platform to analyze 🎯</p>
+            </div>
+            <div class="platforms-grid" id="platformsGrid"></div>
+            <div id="platformMessage"></div>
+            <div class="navigation-buttons">
+                <button class="btn btn-secondary btn-small" onclick="goToPage('uploadPage')">← Back</button>
+                <button class="btn btn-primary btn-small" id="nextBtn2" onclick="goToPage('contentPage')" disabled>
+                    Next Platform →
+                </button>
+            </div>
+        </div>
+
+        <!-- CONTENT CATEGORY PAGE -->
+        <div class="page" id="contentPage">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 100%;"></div>
+            </div>
+            <div class="page-indicator">Step 3 of 3: Select Content Type</div>
+            <div class="emoji-header">🎬</div>
+            <div class="header">
+                <h1>Select Content Category</h1>
+                <p id="selectedPlatformText"></p>
+            </div>
+            <div class="content-grid" id="contentGrid"></div>
+            <div id="contentMessage"></div>
+            <div class="navigation-buttons">
+                <button class="btn btn-secondary btn-small" onclick="goToPage('platformPage')">← Back</button>
+                <button class="btn btn-primary btn-small" id="viewResultBtn" onclick="goToPage('resultsPage')" disabled>
+                    View Results 📊
+                </button>
+            </div>
+        </div>
+
+        <!-- RESULTS PAGE -->
+        <div class="page" id="resultsPage">
+            <div class="emoji-header">📈</div>
+            <div class="header">
+                <h1>Trend Analysis Results</h1>
+                <p id="resultHeaderText"></p>
+            </div>
+            <div class="results-section" id="resultsContainer"></div>
+            <div class="chart-container">
+                <canvas id="trendChart"></canvas>
+            </div>
+            <div class="button-group">
+                <button class="btn btn-secondary" onclick="goToPage('contentPage')">← Back</button>
+                <button class="btn btn-primary" onclick="goToPage('platformPage')">Analyze Another 🔄</button>
+                <button class="btn btn-secondary" onclick="window.open('http://localhost:4040', '_blank')"
+                    style="background: #ff9900; color: white; border: none;">Open Spark Web UI ⚡</button>
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn btn-primary" onclick="runSparkJob()"
+                    style="background: linear-gradient(135deg, #FF6B6B 0%, #EE5D5D 100%); width: auto; padding: 10px 25px;">
+                    Run Spark Analysis Engine ⚙️
+                </button>
+                <div id="sparkStatus" style="margin-top: 10px; color: #666; font-style: italic;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div class="modal" id="successModal">
+        <div class="modal-content">
+            <div style="font-size: 3em; margin-bottom: 15px;">✅</div>
+            <div class="modal-title">Success!</div>
+            <p id="modalMessage"></p>
+            <button class="btn btn-primary" onclick="closeModal()" style="margin-top: 20px;">OK 👍</button>
+        </div>
+    </div>
+
+    <script>
+        function runSparkJob() {
+            const statusDiv = document.getElementById('sparkStatus');
+            statusDiv.innerHTML = '<span class="loading"></span> Submitting job to Spark Engine...';
+            statusDiv.style.color = '#333';
+
+            fetch('/api/run-spark', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        statusDiv.innerHTML = '✅ Spark Analysis Completed Successfully!';
+                        statusDiv.style.color = 'green';
+                        // Show modal
+                        showStatus('Spark Job Finished! Check the Spark Web UI for "Completed Jobs".', true);
+                    } else {
+                        statusDiv.innerHTML = '❌ Simulation Mode: ' + data.message;
+                        statusDiv.style.color = 'red';
+                    }
+                })
+                .catch(err => {
+                    statusDiv.innerHTML = '❌ Error connecting to server.';
+                    statusDiv.style.color = 'red';
+                });
+        }
+
+        // Simple built-in CSV parser (fallback if Papa Parse fails)
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            if (lines.length < 2) return [];
+
+            const headers = lines[0].split(',').map(h => h.trim());
+            const data = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+
+                const values = [];
+                let current = '';
+                let inQuotes = false;
+
+                for (let j = 0; j < line.length; j++) {
+                    if (line[j] === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (line[j] === ',' && !inQuotes) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += line[j];
+                    }
+                }
+                values.push(current.trim());
+
+                const obj = {};
+                headers.forEach((header, idx) => {
+                    obj[header] = values[idx] || '';
+                });
+                data.push(obj);
+            }
+
+            return data;
+        }
+
+        // Global Variables
+        let currentUser = null;
+        let uploadedData = [];
+        let selectedPlatform = null;
+        let selectedContent = null;
+        let trendChart = null;
+
+        // Platforms and Contents
+        const platforms = [
+            { name: 'TikTok', emoji: '🎵', id: 'tiktok' },
+            { name: 'YouTube', emoji: '▶️', id: 'youtube' },
+            { name: 'Instagram', emoji: '📷', id: 'instagram' },
+            { name: 'Twitter', emoji: '𝕏', id: 'twitter' },
+            { name: 'Snapchat', emoji: '👻', id: 'snapchat' },
+            { name: 'Reddit', emoji: '🤖', id: 'reddit' },
+            { name: 'Pinterest', emoji: '📌', id: 'pinterest' },
+            { name: 'LinkedIn', emoji: '💼', id: 'linkedin' },
+            { name: 'Twitch', emoji: '🎮', id: 'twitch' },
+            { name: 'BeReal', emoji: '📱', id: 'bereal' }
+        ];
+
+        const contentCategories = [
+            { name: 'Dancing', emoji: '💃' },
+            { name: 'Gaming', emoji: '🎮' },
+            { name: 'Challenge', emoji: '🏆' },
+            { name: 'Travel', emoji: '✈️' },
+            { name: 'Vlog', emoji: '🎬' },
+            { name: 'Anime', emoji: '⚡' },
+            { name: 'Songs', emoji: '🎵' },
+            { name: 'Fun', emoji: '😂' },
+            { name: 'Sports', emoji: '⚽' },
+            { name: 'Fashion', emoji: '👗' },
+            { name: 'Food', emoji: '🍕' },
+            { name: 'Technology', emoji: '💻' },
+            { name: 'Music', emoji: '🎸' },
+            { name: 'Fitness', emoji: '💪' }
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            initializePlatforms();
+            initializeContentCategories();
+            setupFileUpload();
+        });
+
+        function initializePlatforms() {
+            const grid = document.getElementById('platformsGrid');
+            grid.innerHTML = '';
+            platforms.forEach((platform, index) => {
+                const card = document.createElement('div');
+                card.className = 'platform-card';
+                card.innerHTML = `
+                    <div class="platform-icon">${platform.emoji}</div>
+                    <div class="platform-name">${platform.name}</div>
+                `;
+                card.onclick = () => selectPlatform(index, card);
+                grid.appendChild(card);
+            });
+        }
+
+        function initializeContentCategories() {
+            const grid = document.getElementById('contentGrid');
+            grid.innerHTML = '';
+            contentCategories.forEach((content, index) => {
+                const card = document.createElement('div');
+                card.className = 'content-card';
+                card.innerHTML = `
+                    <div class="content-emoji">${content.emoji}</div>
+                    <div class="content-name">${content.name}</div>
+                `;
+                card.onclick = () => selectContent(index, card);
+                grid.appendChild(card);
+            });
+        }
+
+        function setupFileUpload() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('active');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('active');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('active');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+        }
+
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            const file = files[0];
+
+            // Check if it's a CSV file
+            if (!file.name.endsWith('.csv') && file.type !== 'text/csv' && file.type !== 'text/plain') {
+                showStatus('❌ Please upload a CSV file!', false);
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function (e) {
+                try {
+                    const csv = e.target.result;
+
+                    // Try Papa Parse first, fall back to built-in parser
+                    if (typeof Papa !== 'undefined' && Papa.parse) {
+                        console.log('Using Papa Parse library');
+                        Papa.parse(csv, {
+                            header: true,
+                            skipEmptyLines: true,
+                            dynamicTyping: false,
+                            complete: function (results) {
+                                uploadedData = results.data.filter(row =>
+                                    row.platform && row.platform.trim() !== ''
+                                );
+                                processUploadedData();
+                            },
+                            error: function (error) {
+                                showStatus('❌ Error parsing CSV: ' + error.message, false);
+                                console.error('Parse error:', error);
+                            }
+                        });
+                    } else {
+                        console.log('Papa Parse not available, using built-in parser');
+                        uploadedData = parseCSV(csv).filter(row =>
+                            row.platform && row.platform.trim() !== ''
+                        );
+                        processUploadedData();
+                    }
+                } catch (err) {
+                    showStatus('❌ Error reading file: ' + err.message, false);
+                    console.error('File read error:', err);
+                }
+            };
+
+            reader.onerror = function () {
+                showStatus('❌ Error reading file!', false);
+            };
+
+            reader.readAsText(file);
+        }
+
+        function processUploadedData() {
+            if (uploadedData.length > 0) {
+                showStatus('✅ Dataset uploaded successfully! (' + uploadedData.length + ' rows)', true);
+                document.getElementById('nextBtn1').disabled = false;
+                console.log('Data loaded:', uploadedData.length, 'rows');
+                console.log('Sample row:', uploadedData[0]);
+            } else {
+                showStatus('❌ Dataset is empty or has no valid rows!', false);
+            }
+        }
+
+        function showStatus(message, success) {
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerHTML = `<div class="upload-status ${success ? 'status-success' : 'status-error'}">${message}</div>`;
+        }
+
+        function handleLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (username === '123456789' && password === '123456789') {
+                currentUser = username;
+                showModal('Welcome! Login successful! 🎉');
+                setTimeout(() => {
+                    goToPage('uploadPage');
+                }, 1500);
+            } else {
+                showModal('❌ Invalid credentials! Try again.');
+            }
+        }
+
+        function selectPlatform(index, element) {
+            document.querySelectorAll('#platformsGrid .platform-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            element.classList.add('selected');
+            selectedPlatform = platforms[index];
+            document.getElementById('nextBtn2').disabled = false;
+
+            const msg = document.getElementById('platformMessage');
+            msg.innerHTML = `<div class="info-success">✅ Platform Selected: <strong>${selectedPlatform.name}</strong> ${selectedPlatform.emoji}</div>`;
+        }
+
+        function selectContent(index, element) {
+            document.querySelectorAll('#contentGrid .content-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            element.classList.add('selected');
+            selectedContent = contentCategories[index];
+            document.getElementById('viewResultBtn').disabled = false;
+
+            const msg = document.getElementById('contentMessage');
+            msg.innerHTML = `<div class="info-success">✅ Content Selected: <strong>${selectedContent.name}</strong> ${selectedContent.emoji}</div>`;
+        }
+
+        function goToPage(pageId) {
+            if (pageId === 'platformPage' && !uploadedData.length) {
+                showModal('⚠️ Please upload a dataset first!');
+                return;
+            }
+
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+
+            if (pageId === 'contentPage' && selectedPlatform) {
+                document.getElementById('selectedPlatformText').textContent = `Analyzing ${selectedPlatform.emoji} ${selectedPlatform.name}`;
+            }
+
+            if (pageId === 'resultsPage') {
+                generateResults();
+            }
+        }
+
+        function generateResults() {
+            const contentName = selectedContent.name || String(selectedContent);
+            const platformName = selectedPlatform.name || String(selectedPlatform);
+            const contentEmoji = selectedContent.emoji || '📊';
+            const platformEmoji = selectedPlatform.emoji || '📱';
+
+            document.getElementById('resultHeaderText').textContent = `Top 10 Trending ${contentEmoji} ${contentName} for ${platformEmoji} ${platformName}`;
+
+            // Generate realistic trending data
+            const trendingData = generateTrendingAnalysis();
+
+            let resultsHTML = `
+                <div class="result-card">
+                    <div class="result-title">🔥 Top 10 Trending ${contentName}</div>
+            `;
+
+            trendingData.topItems.forEach((item, idx) => {
+                resultsHTML += `
+                    <div class="result-item">
+                        <strong style="color: #667eea;">${idx + 1}. ${item.name}</strong> 
+                        <span style="color: #999;">-</span> 
+                        <strong>${item.hashtag}</strong> 
+                        <span style="color: #28a745;">${item.count.toLocaleString()} uses</span>
+                    </div>
+                `;
+            });
+
+            resultsHTML += `</div>`;
+            document.getElementById('resultsContainer').innerHTML = resultsHTML;
+
+            // Create Chart with a small delay to ensure DOM is ready
+            setTimeout(() => {
+                createTrendChart(trendingData);
+            }, 150);
+        }
+
+        function generateTrendingAnalysis() {
+            // Comprehensive platform-content pair data - PROPERLY PAIRED items with hashtags
+            const pairData = {
+                'tiktok_Dancing': [
+                    { name: 'K-Pop Choreo', hashtag: '#Choreography' },
+                    { name: 'Bollywood Dance', hashtag: '#Movement' },
+                    { name: 'TikTok Viral Dance', hashtag: '#TikTokDance' },
+                    { name: 'Ballet Flow', hashtag: '#FYP' },
+                    { name: 'Hip Hop Moves', hashtag: '#Trending' },
+                    { name: 'Salsa Groove', hashtag: '#DanceTrend' },
+                    { name: 'Belly Dance Challenge', hashtag: '#DanceChallenge' },
+                    { name: 'Street Jazz', hashtag: '#ForYou' },
+                    { name: 'Breakdance Battle', hashtag: '#VirialDance' },
+                    { name: 'Contemporary Art', hashtag: '#DanceChallenge2025' }
+                ],
+                'tiktok_Gaming': [
+                    { name: 'Call of Duty Gameplay', hashtag: '#FortniteFunny' },
+                    { name: 'Minecraft Survival Build', hashtag: '#MinecraftBuilding' },
+                    { name: 'Among Us Funny Moments', hashtag: '#AmongUsFunny' },
+                    { name: 'Roblox Simulator Guide', hashtag: '#RobloxGaming' },
+                    { name: 'Genshin Impact Tutorial', hashtag: '#GenshinImpact' },
+                    { name: 'PUBG Mobile Gameplay', hashtag: '#MobileGames' },
+                    { name: 'Valorant Ranked Fails', hashtag: '#GameFails' },
+                    { name: 'Nintendo Switch Setup', hashtag: '#GamingSetup' },
+                    { name: 'PS5 Exclusive Review', hashtag: '#ConsoleGaming' },
+                    { name: 'Clash Royale Deck Guide', hashtag: '#FreeGames' }
+                ],
+                'tiktok_Challenge': [
+                    { name: '#FYPChallenge2025', hashtag: '#Challenge' },
+                    { name: '#DanceTikTok', hashtag: '#FYP' },
+                    { name: '#LipSyncChallenge', hashtag: '#Viral' },
+                    { name: '#TransitionChallenge', hashtag: '#TikTokChallenge' },
+                    { name: '#OutfitChange', hashtag: '#Trending' },
+                    { name: '#MakeupTransformation', hashtag: '#ChallengeAccepted' },
+                    { name: '#DIY Challenge', hashtag: '#TrendingSound' },
+                    { name: '#CookingHack', hashtag: '#PopularChallenge' },
+                    { name: '#ComedySketch', hashtag: '#TikTokTrend' },
+                    { name: '#ReactionVideo', hashtag: '#Explore' }
+                ],
+                'tiktok_Travel': [
+                    { name: 'Tokyo Travel Vlog', hashtag: '#TravelVlog' },
+                    { name: 'Dubai Desert Adventure', hashtag: '#ExploreMore' },
+                    { name: 'Bali Beach Life', hashtag: '#TravelAdventure' },
+                    { name: 'Paris City Tour', hashtag: '#BackpackingLife' },
+                    { name: 'New York Exploration', hashtag: '#TravelTok' },
+                    { name: 'Thailand Island Hopping', hashtag: '#Wanderlust' },
+                    { name: 'Italy Food Travel', hashtag: '#BucketList' },
+                    { name: 'Greece Sunset', hashtag: '#TravelDreams' },
+                    { name: 'Iceland Road Trip', hashtag: '#FYP' },
+                    { name: 'Barcelona Street Life', hashtag: '#Viral' }
+                ],
+                'tiktok_Vlog': [
+                    { name: 'Day in My Life', hashtag: '#VlogLife' },
+                    { name: 'Morning Routine', hashtag: '#DailyVlog' },
+                    { name: 'Campus Vlog', hashtag: '#VloggerLife' },
+                    { name: 'Work From Home', hashtag: '#DayInMyLife' },
+                    { name: 'Weekend Vibes', hashtag: '#RoutineVlog' },
+                    { name: 'Daily Vlogging', hashtag: '#LifeVlog' },
+                    { name: 'Night Vlog', hashtag: '#FYP' },
+                    { name: 'Study Session', hashtag: '#Viral' },
+                    { name: 'Cafe Vibes', hashtag: '#Trending' },
+                    { name: 'Shopping Day', hashtag: '#VloggerCommunity' }
+                ],
+                'tiktok_Anime': [
+                    { name: 'One Piece Hot Takes', hashtag: '#Anime' },
+                    { name: 'Demon Slayer Review', hashtag: '#Manga' },
+                    { name: 'Attack on Titan Analysis', hashtag: '#AnimeLovers' },
+                    { name: 'JJK Manga Spoilers', hashtag: '#OtakuLife' },
+                    { name: 'My Hero Academia Fan Art', hashtag: '#AnimeReview' },
+                    { name: 'Anime Character Rankings', hashtag: '#MangaReader' },
+                    { name: 'Studio Ghibli Tribute', hashtag: '#AnimeFan' },
+                    { name: 'Anime Opening Rankings', hashtag: '#FYP' },
+                    { name: 'Manga vs Anime', hashtag: '#WeebLife' },
+                    { name: 'Hidden Anime Gems', hashtag: '#AnimeTok' }
+                ],
+                'tiktok_Songs': [
+                    { name: 'Blinding Lights - The Weeknd', hashtag: '#Music' },
+                    { name: 'Shape of You - Ed Sheeran', hashtag: '#NewMusic' },
+                    { name: 'Levitating - Dua Lipa', hashtag: '#VirialSong' },
+                    { name: 'Uptown Funk - Mark Ronson', hashtag: '#Artist' },
+                    { name: 'Anti-Hero - Taylor Swift', hashtag: '#Musician' },
+                    { name: 'As It Was - Harry Styles', hashtag: '#SoundOn' },
+                    { name: 'Calm Down - Rema & Selena Gomez', hashtag: '#TikTokMusic' },
+                    { name: 'Tití - Bad Bunny', hashtag: '#FYP' },
+                    { name: 'Heat Waves - Glass Animals', hashtag: '#Trending' },
+                    { name: 'drivers license - Olivia Rodrigo', hashtag: '#AudioBoost' }
+                ],
+                'tiktok_Fun': [
+                    { name: 'Funny Moments', hashtag: '#FunnyVideo' },
+                    { name: 'Comedy Sketch', hashtag: '#Comedy' },
+                    { name: 'Hilarious Fails', hashtag: '#Hilarious' },
+                    { name: 'Prank Video', hashtag: '#FunnyMoment' },
+                    { name: 'Joke Time', hashtag: '#FYP' },
+                    { name: 'Funny Reaction', hashtag: '#Trending' },
+                    { name: 'Comedy Roast', hashtag: '#Viral' },
+                    { name: 'Pet Comedy', hashtag: '#MakeMeLaugh' },
+                    { name: 'Kids Hilarious', hashtag: '#ComedyTok' },
+                    { name: 'Couples Comedy', hashtag: '#FunnyTok' }
+                ],
+                'tiktok_Sports': [
+                    { name: 'Basketball Highlights', hashtag: '#Sports' },
+                    { name: 'Football Goals', hashtag: '#Athletic' },
+                    { name: 'Soccer Skills', hashtag: '#Basketball' },
+                    { name: 'Tennis Champions', hashtag: '#Football' },
+                    { name: 'Gym Workout', hashtag: '#Fitness' },
+                    { name: 'Running Challenge', hashtag: '#Workout' },
+                    { name: 'Yoga Flow', hashtag: '#SportsHighlights' },
+                    { name: 'Sports Training', hashtag: '#FYP' },
+                    { name: 'Athletic Performance', hashtag: '#Training' },
+                    { name: 'Olympics Coverage', hashtag: '#GoalGetter' }
+                ],
+                'tiktok_Fashion': [
+                    { name: 'OOTD Inspiration', hashtag: '#Fashion' },
+                    { name: 'Thrift Haul', hashtag: '#OOTD' },
+                    { name: 'Fashion Haul', hashtag: '#StyleTok' },
+                    { name: 'Outfit Ideas', hashtag: '#FashionHaul' },
+                    { name: 'Style Tips', hashtag: '#Fashionista' },
+                    { name: 'Designer Fashion', hashtag: '#TrendyOutfit' },
+                    { name: 'Budget Fashion', hashtag: '#FYP' },
+                    { name: 'Vintage Styling', hashtag: '#Viral' },
+                    { name: 'Fashion Trend', hashtag: '#FashionTrend' },
+                    { name: 'Seasonal Fashion', hashtag: '#StyleInspo' }
+                ],
+                'tiktok_Food': [
+                    { name: 'Food Hack', hashtag: '#FoodTok' },
+                    { name: 'Easy Recipe', hashtag: '#Recipe' },
+                    { name: 'Dessert Recipe', hashtag: '#FoodHack' },
+                    { name: 'Quick Meal', hashtag: '#EasyRecipe' },
+                    { name: 'Cooking Video', hashtag: '#Cooking' },
+                    { name: 'Food Art', hashtag: '#Trending' },
+                    { name: 'ASMR Cooking', hashtag: '#FYP' },
+                    { name: 'Mukbang', hashtag: '#Viral' },
+                    { name: 'Cake Decoration', hashtag: '#FoodRecipe' },
+                    { name: 'Food Plating', hashtag: '#FoodASMR' }
+                ],
+                'tiktok_Technology': [
+                    { name: 'iPhone 15 Pro Max Review', hashtag: '#Technology' },
+                    { name: 'Meta Quest 3 Unboxing', hashtag: '#Tech' },
+                    { name: 'ChatGPT Hack Tutorial', hashtag: '#Gadget' },
+                    { name: 'Gaming Phone Setup', hashtag: '#Innovation' },
+                    { name: 'Wireless Charger Hack', hashtag: '#TechReview' },
+                    { name: 'Stable Diffusion AI Art', hashtag: '#UnboxingVideo' },
+                    { name: 'Python One-Liner Code Tip', hashtag: '#TechTok' },
+                    { name: 'Windows 12 Rumors', hashtag: '#FYP' },
+                    { name: 'Reddit Blackout News Update', hashtag: '#Viral' },
+                    { name: 'Apple Vision Pro Demo', hashtag: '#TechNews' }
+                ],
+                'tiktok_Music': [
+                    { name: 'Ukulele Beginner Tutorial Easy', hashtag: '#Music' },
+                    { name: 'Lo-Fi Hip Hop Producer Vibe', hashtag: '#Musician' },
+                    { name: 'Beatmaking on FL Studio 21', hashtag: '#Producer' },
+                    { name: 'Music Theory Chord Progression', hashtag: '#BeatMaker' },
+                    { name: 'Ed Sheeran Song Cover Version', hashtag: '#InstrumentalMusic' },
+                    { name: 'Original Acoustic Track Release', hashtag: '#MusicTheory' },
+                    { name: 'Music Producer Challenge Round 2', hashtag: '#OriginalMusic' },
+                    { name: 'Full Band Performance Live Studio', hashtag: '#FYP' },
+                    { name: 'Home Recording Studio Session', hashtag: '#Trending' },
+                    { name: 'Music Composition for Film Score', hashtag: '#MusicTok' }
+                ],
+                'tiktok_Fitness': [
+                    { name: 'Full Body HIIT Workout 10 Min', hashtag: '#Fitness' },
+                    { name: '30 Day Weight Loss Challenge', hashtag: '#Gym' },
+                    { name: 'Lean Muscle Building Program', hashtag: '#FitnessJourney' },
+                    { name: 'No Equipment Home Cardio', hashtag: '#Workout' },
+                    { name: '5K Running Challenge Week 4', hashtag: '#YogaFlow' },
+                    { name: 'Morning Yoga Stretching Routine', hashtag: '#FitnessTok' },
+                    { name: 'Pilates Core Strength Class', hashtag: '#HealthyLifestyle' },
+                    { name: 'Fitness Motivation Monday Grind', hashtag: '#FYP' },
+                    { name: 'Clean Eating Meal Prep Tips', hashtag: '#Motivation' },
+                    { name: '90 Day Body Transformation Results', hashtag: '#TransformationGoals' }
+                ],
+
+                'youtube_Dancing': [
+                    { name: 'Dance Tutorial Beginner', hashtag: '#DanceTutorial' },
+                    { name: 'Choreography Video HD', hashtag: '#YouTube' },
+                    { name: 'Professional Dance Performance', hashtag: '#DanceVideo' },
+                    { name: 'Jazz Dance Class', hashtag: '#Choreography' },
+                    { name: 'Contemporary Dance Showcase', hashtag: '#DanceLessons' },
+                    { name: 'Salsa Lessons', hashtag: '#DanceCover' },
+                    { name: 'K-Pop Dance Cover', hashtag: '#YouTubeChannel' },
+                    { name: 'Ballet Basics', hashtag: '#Subscribe' },
+                    { name: 'Flash Mob Surprise', hashtag: '#DancePerformance' },
+                    { name: 'Dance Challenge Compilation', hashtag: '#TutorialVideo' }
+                ],
+                'youtube_Fun': [
+                    { name: 'Funny Compilation 2025', hashtag: '#FunnyVideos' },
+                    { name: 'Comedy Sketch Series', hashtag: '#Comedy' },
+                    { name: 'Epic Fails', hashtag: '#YouTube' },
+                    { name: 'Prank Videos', hashtag: '#FunnyClips' },
+                    { name: 'Stand Up Comedy', hashtag: '#ComedyVideos' },
+                    { name: 'Comedy Roasts', hashtag: '#FYP' },
+                    { name: 'Funny Reactions', hashtag: '#Viral' },
+                    { name: 'Pet Comedy', hashtag: '#Entertainment' },
+                    { name: 'Family Fun', hashtag: '#YouTubeFunny' },
+                    { name: 'Unexpected Moments', hashtag: '#Subscribe' }
+                ],
+                'youtube_Gaming': [
+                    { name: 'Elden Ring Complete Walkthrough', hashtag: '#Gaming' },
+                    { name: 'Baldurs Gate 3 Guide', hashtag: '#YouTube' },
+                    { name: 'Palworld Gameplay Tips', hashtag: '#Gameplay' },
+                    { name: 'Dragon Age Veilguard Review', hashtag: '#GameReview' },
+                    { name: 'Final Fantasy VII Rebirth', hashtag: '#Gamer' },
+                    { name: 'Metaphor ReFantazio Full Playthrough', hashtag: '#GamingChannel' },
+                    { name: 'Black Myth Wukong Analysis', hashtag: '#ProGamer' },
+                    { name: 'Star Wars Outlaws Speedrun', hashtag: '#YouTubeGaming' },
+                    { name: 'Indiana Jones Adventure Modding', hashtag: '#NewGames' },
+                    { name: 'Silent Hill 2 Remake Setup', hashtag: '#Subscribe' }
+                ],
+                'youtube_Travel': [
+                    { name: 'Full Travel Vlog Series', hashtag: '#TravelVlog' },
+                    { name: 'City Exploration Guide', hashtag: '#YouTube' },
+                    { name: 'Travel Haul 2025', hashtag: '#TravelChannel' },
+                    { name: 'Airport Experience', hashtag: '#Destination' },
+                    { name: 'Hotel Review Luxury', hashtag: '#Adventure' },
+                    { name: 'Local Food Discovery', hashtag: '#Backpacking' },
+                    { name: 'Adventure Travel', hashtag: '#TravelGuide' },
+                    { name: 'Complete Travel Tips', hashtag: '#Subscribe' },
+                    { name: 'Cultural Tourism', hashtag: '#ExploreMore' },
+                    { name: 'Travel Vlog Compilation', hashtag: '#YouTubeTravel' }
+                ],
+                'youtube_Vlog': [
+                    { name: 'Daily Life Series', hashtag: '#Vlog' },
+                    { name: 'Morning to Night Routine', hashtag: '#YouTube' },
+                    { name: 'School Day Vlog', hashtag: '#DailyVlog' },
+                    { name: 'Work Life Balance', hashtag: '#VlogSeries' },
+                    { name: 'Weekend Adventure', hashtag: '#LifeVlog' },
+                    { name: 'Life Documentation', hashtag: '#YouTuber' },
+                    { name: 'Evening Chill', hashtag: '#Subscribe' },
+                    { name: 'Study Vlog', hashtag: '#DayInMyLife' },
+                    { name: 'Cafe Experience', hashtag: '#Routine' },
+                    { name: 'Shopping Vlog', hashtag: '#Content' }
+                ],
+                'youtube_Anime': [
+                    { name: 'Anime Episode Breakdown', hashtag: '#Anime' },
+                    { name: 'Manga Chapter Analysis', hashtag: '#Manga' },
+                    { name: 'Anime Character Ranking', hashtag: '#YouTube' },
+                    { name: 'Theory Discussion Deep Dive', hashtag: '#AnimeLovers' },
+                    { name: 'Fan Art Showcase Series', hashtag: '#Otaku' },
+                    { name: 'Anime News Updates', hashtag: '#AnimeAnalysis' },
+                    { name: 'Cosplay Documentary', hashtag: '#FanArt' },
+                    { name: 'Anime Recommendation', hashtag: '#AnimeNews' },
+                    { name: 'Top 10 Anime', hashtag: '#Subscribe' },
+                    { name: 'Studio Comparison', hashtag: '#Content' }
+                ],
+                'youtube_Songs': [
+                    { name: 'Flowers - Miley Cyrus Official Video', hashtag: '#Music' },
+                    { name: 'Daylight - Taylor Swift Lyric Video', hashtag: '#YouTube' },
+                    { name: 'Die With A Smile - Lady Gaga & Bruno Mars', hashtag: '#MusicVideo' },
+                    { name: 'A Thousand Years - Christina Perri', hashtag: '#Artist' },
+                    { name: 'One More Time - Daft Punk', hashtag: '#NewMusic' },
+                    { name: 'Perfect - Ed Sheeran', hashtag: '#Song' },
+                    { name: 'Someone You Loved - Lewis Capaldi Cover', hashtag: '#Musician' },
+                    { name: 'Bad Habit - Steve Lacy', hashtag: '#Subscribe' },
+                    { name: 'Paint It Black - The Rolling Stones Reaction', hashtag: '#Official' },
+                    { name: 'Midnight Rain - Taylor Swift Album', hashtag: '#MusicChannel' }
+                ],
+                'youtube_Fashion': [
+                    { name: 'Fashion Haul Try On', hashtag: '#Fashion' },
+                    { name: 'Designer Review', hashtag: '#YouTube' },
+                    { name: 'Outfit Ideas Styling', hashtag: '#FashionHaul' },
+                    { name: 'Thrift Shopping Haul', hashtag: '#Style' },
+                    { name: 'Fashion Designer Interview', hashtag: '#Designer' },
+                    { name: 'Lookbook Collection', hashtag: '#Lookbook' },
+                    { name: 'Fashion Photography', hashtag: '#FashionChannel' },
+                    { name: 'Style Tips Guide', hashtag: '#Subscribe' },
+                    { name: 'Trend Report', hashtag: '#Styling' },
+                    { name: 'Sustainable Fashion', hashtag: '#FashionTrend' }
+                ],
+                'youtube_Food': [
+                    { name: 'Recipe Tutorial Detailed', hashtag: '#Food' },
+                    { name: 'Restaurant Review 4K', hashtag: '#YouTube' },
+                    { name: 'Cooking Competition', hashtag: '#Recipe' },
+                    { name: 'Food Photography Tips', hashtag: '#Cooking' },
+                    { name: 'Dessert Baking Tutorial', hashtag: '#FoodChannel' },
+                    { name: 'International Cuisine', hashtag: '#Foodie' },
+                    { name: 'Food Science', hashtag: '#Tutorial' },
+                    { name: 'Meal Prep Guide', hashtag: '#Subscribe' },
+                    { name: 'Food Safety Tips', hashtag: '#FoodBlog' },
+                    { name: 'Culinary Journey', hashtag: '#Delicious' }
+                ],
+                'youtube_Technology': [
+                    { name: 'MacBook Pro 16 M4 Max Review', hashtag: '#Technology' },
+                    { name: 'Meta Quest 3 vs PSVR2 Comparison', hashtag: '#YouTube' },
+                    { name: 'Python Web Dev Framework Tutorial', hashtag: '#Tech' },
+                    { name: 'Full-Stack JavaScript Tutorial 2025', hashtag: '#Review' },
+                    { name: 'Gaming PC RTX 4090 Build', hashtag: '#Gadget' },
+                    { name: 'ChatGPT vs Claude AI Analysis', hashtag: '#Tutorial' },
+                    { name: 'React Native App Development Guide', hashtag: '#TechChannel' },
+                    { name: 'Machine Learning Fundamentals Explained', hashtag: '#Subscribe' },
+                    { name: 'Cybersecurity Best Practices 2025', hashtag: '#Innovation' },
+                    { name: 'Ultimate Home Theater Setup Tour', hashtag: '#TechNews' }
+                ],
+                'youtube_Music': [
+                    { name: 'Piano Finger Technique Masterclass', hashtag: '#Music' },
+                    { name: 'Guitar Beginner Chord Tutorial', hashtag: '#YouTube' },
+                    { name: 'Music Theory Major Scales', hashtag: '#Producer' },
+                    { name: 'Drum Kit Setup and Tuning', hashtag: '#BeatMaker' },
+                    { name: 'Music Composition: Writing A Song', hashtag: '#MusicTheory' },
+                    { name: 'Home Recording Studio Tour HD', hashtag: '#OriginalMusic' },
+                    { name: 'Audio Mixing and Mastering Guide', hashtag: '#MusicTheory' },
+                    { name: 'Violin Intermediate Technique', hashtag: '#Subscribe' },
+                    { name: 'Jazz Improvisation Class', hashtag: '#Production' },
+                    { name: 'Music History: Classical Era', hashtag: '#Musician' }
+                ],
+                'youtube_Fitness': [
+                    { name: 'Full Workout Routine', hashtag: '#Fitness' },
+                    { name: 'Fitness Challenge 30 Days', hashtag: '#YouTube' },
+                    { name: 'Nutrition Guide', hashtag: '#Workout' },
+                    { name: 'Weight Loss Plan', hashtag: '#HealthChannel' },
+                    { name: 'Muscle Building Program', hashtag: '#Exercise' },
+                    { name: 'Yoga Full Class', hashtag: '#Motivation' },
+                    { name: 'Pilates Workout', hashtag: '#FitnessJourney' },
+                    { name: 'Home Gym Setup', hashtag: '#Subscribe' },
+                    { name: 'Fitness Transformation', hashtag: '#HealthyLiving' },
+                    { name: 'Health Tips', hashtag: '#Transform' }
+                ],
+
+                'instagram_Dancing': [
+                    { name: 'Dance Reel Pro', hashtag: '#DanceReel' },
+                    { name: 'Choreography Post', hashtag: '#Choreography' },
+                    { name: 'Dance Performance Video', hashtag: '#Instagram' },
+                    { name: 'Belly Dance Art', hashtag: '#DanceVideo' },
+                    { name: 'Contemporary Movement', hashtag: '#Performance' },
+                    { name: 'Hip Hop Freestyle', hashtag: '#DanceLover' },
+                    { name: 'Ballet Elegance', hashtag: '#DanceArt' },
+                    { name: 'Latin Dance Passion', hashtag: '#InstaDance' },
+                    { name: 'Zumba Fitness Fun', hashtag: '#ViralDance' },
+                    { name: 'Dance Fitness Class', hashtag: '#FitnessChallenge' }
+                ],
+                'instagram_Fashion': [
+                    { name: 'OOTD Casual Chic', hashtag: '#OOTD' },
+                    { name: 'Runway Collection', hashtag: '#Fashion' },
+                    { name: 'Fashion Trend Report', hashtag: '#Instagram' },
+                    { name: 'Designer Brand', hashtag: '#Style' },
+                    { name: 'Streetwear Style', hashtag: '#Designer' },
+                    { name: 'Fashion Photography Pro', hashtag: '#FashionBlogger' },
+                    { name: 'Formal Evening', hashtag: '#Fashionista' },
+                    { name: 'Boho Aesthetic', hashtag: '#StyleInspo' },
+                    { name: 'Minimalist Wardrobe', hashtag: '#InstaFashion' },
+                    { name: 'Statement Accessories', hashtag: '#Trending' }
+                ],
+                'instagram_Food': [
+                    { name: 'Food Photography Aesthetic', hashtag: '#FoodPhotography' },
+                    { name: 'Recipe Development', hashtag: '#Foodie' },
+                    { name: 'Restaurant Dining', hashtag: '#Instagram' },
+                    { name: 'Homemade Cooking', hashtag: '#Recipe' },
+                    { name: 'Plating Art', hashtag: '#FoodBlog' },
+                    { name: 'Dessert Showcase', hashtag: '#Delicious' },
+                    { name: 'Street Food Guide', hashtag: '#FoodStyling' },
+                    { name: 'Cooking Reels', hashtag: '#Instafood' },
+                    { name: 'Food Styling Pro', hashtag: '#CookingVideo' },
+                    { name: 'Foodie Life', hashtag: '#FoodLover' }
+                ],
+                'instagram_Gaming': [
+                    { name: 'Fortnite Gaming PC Setup 4K', hashtag: '#Gaming' },
+                    { name: 'Call of Duty Warzone Victory', hashtag: '#GamerGirl' },
+                    { name: 'Valorant Pro Tournament', hashtag: '#Instagram' },
+                    { name: 'Apex Legends Character Art', hashtag: '#Gamer' },
+                    { name: 'RTX 4090 Gaming Gear Review', hashtag: '#GamingSetup' },
+                    { name: 'Twitch Streamer Setup 240Hz', hashtag: '#EsportsPro' },
+                    { name: 'CS2 Championship Coverage', hashtag: '#GamersOfInstagram' },
+                    { name: 'Overwatch 2 Highlight Reel', hashtag: '#ProGamer' },
+                    { name: 'Dota 2 International Play', hashtag: '#GamingCommunity' },
+                    { name: 'League of Legends Esports', hashtag: '#TwitchStreamer' }
+                ],
+                'instagram_Travel': [
+                    { name: 'Destination Photo', hashtag: '#Travel' },
+                    { name: 'Beach Paradise', hashtag: '#Instagram' },
+                    { name: 'Mountain Adventure', hashtag: '#Wanderlust' },
+                    { name: 'City Landmark', hashtag: '#Adventure' },
+                    { name: 'Hotel Luxury', hashtag: '#TravelGram' },
+                    { name: 'Local Culture', hashtag: '#Destination' },
+                    { name: 'Travel Diary', hashtag: '#ExploreMore' },
+                    { name: 'Adventure Quest', hashtag: '#BucketList' },
+                    { name: 'Sunset Views', hashtag: '#TravelPhotography' },
+                    { name: 'Hidden Gems', hashtag: '#Instatravel' }
+                ],
+                'instagram_Vlog': [
+                    { name: 'Day in Life Post', hashtag: '#Lifestyle' },
+                    { name: 'Morning Vibes', hashtag: '#Instagram' },
+                    { name: 'Lifestyle Content', hashtag: '#VlogLife' },
+                    { name: 'Personal Update', hashtag: '#DailyPost' },
+                    { name: 'Journey Documentation', hashtag: '#Influencer' },
+                    { name: 'Life Moments', hashtag: '#LifestyleBlogger' },
+                    { name: 'Daily Happiness', hashtag: '#Authentic' },
+                    { name: 'Real Moments', hashtag: '#RealLife' },
+                    { name: 'Authentic Content', hashtag: '#InstaLife' },
+                    { name: 'Life Reflection', hashtag: '#PersonalBrand' }
+                ],
+                'instagram_Anime': [
+                    { name: 'Anime Fan Art Showcase', hashtag: '#Anime' },
+                    { name: 'Character Analysis Post', hashtag: '#Instagram' },
+                    { name: 'Manga Review', hashtag: '#FanArt' },
+                    { name: 'Anime Cosplay', hashtag: '#Cosplay' },
+                    { name: 'Studio Artwork', hashtag: '#Otaku' },
+                    { name: 'Fan Merchandise', hashtag: '#AnimeLovers' },
+                    { name: 'Anime Discussion', hashtag: '#ArtworkByArtist' },
+                    { name: 'Artist Spotlight', hashtag: '#AnimeFan' },
+                    { name: 'Series Ranking', hashtag: '#MangaReader' },
+                    { name: 'Collector Display', hashtag: '#InstArt' }
+                ],
+                'instagram_Songs': [
+                    { name: 'Music Release Post', hashtag: '#Music' },
+                    { name: 'Artist Collaboration', hashtag: '#Instagram' },
+                    { name: 'Cover Performance', hashtag: '#Artist' },
+                    { name: 'Music Journey', hashtag: '#NewMusic' },
+                    { name: 'Behind The Beats', hashtag: '#OriginalMusic' },
+                    { name: 'Songwriter Diary', hashtag: '#Musician' },
+                    { name: 'Album Artwork', hashtag: '#IndieArtist' },
+                    { name: 'Music Production', hashtag: '#MusicProduction' },
+                    { name: 'Concert Experience', hashtag: '#SoundCloud' },
+                    { name: 'Fan Appreciation', hashtag: '#InstMusic' }
+                ],
+                'instagram_Sports': [
+                    { name: 'Gym Achievement', hashtag: '#Sports' },
+                    { name: 'Athletic Performance', hashtag: '#Instagram' },
+                    { name: 'Sport Training', hashtag: '#Fitness' },
+                    { name: 'Fitness Progress', hashtag: '#Athlete' },
+                    { name: 'Workout Motivation', hashtag: '#Training' },
+                    { name: 'Team Spirit', hashtag: '#Gym' },
+                    { name: 'Championship Moment', hashtag: '#MotivationMonday' },
+                    { name: 'Athlete Profile', hashtag: '#FitnessGoals' },
+                    { name: 'Training Routine', hashtag: '#SportsLife' },
+                    { name: 'Victory Celebration', hashtag: '#ProAthlete' }
+                ],
+                'instagram_Technology': [
+                    { name: 'Tech Gadget Review', hashtag: '#Technology' },
+                    { name: 'Setup Showcase', hashtag: '#Instagram' },
+                    { name: 'Innovation Post', hashtag: '#Tech' },
+                    { name: 'Software Feature', hashtag: '#Innovation' },
+                    { name: 'App Discovery', hashtag: '#StartUp' },
+                    { name: 'Tech Unboxing', hashtag: '#CodeLife' },
+                    { name: 'Code Snippet', hashtag: '#AppDeveloper' },
+                    { name: 'Dev Journey', hashtag: '#TechGadget' },
+                    { name: 'Tech Community', hashtag: '#DigitalArt' },
+                    { name: 'Future Technology', hashtag: '#FutureTech' }
+                ],
+                'instagram_Music': [
+                    { name: 'Piano Sonata No. 14 Sound Design', hashtag: '#Music' },
+                    { name: 'Ambient Electronic Production', hashtag: '#Instagram' },
+                    { name: 'Lo-Fi Hip Hop Beats', hashtag: '#Musician' },
+                    { name: 'Indie Folk Album Preview', hashtag: '#Producer' },
+                    { name: 'Synth-Wave Composition', hashtag: '#BeatMaker' },
+                    { name: 'Jazz Fusion Improvisation', hashtag: '#InstrumentalMusic' },
+                    { name: 'Classical Guitar Fingerstyle', hashtag: '#StudioLife' },
+                    { name: 'EDM Track Mixing Guide', hashtag: '#MusicProduction' },
+                    { name: 'Acoustic Singer-Songwriter', hashtag: '#Talented' },
+                    { name: 'Orchestral Film Score', hashtag: '#ArtistLife' }
+                ],
+                'instagram_Fitness': [
+                    { name: 'Workout Progress', hashtag: '#Fitness' },
+                    { name: 'Fitness Milestone', hashtag: '#Instagram' },
+                    { name: 'Health Journey', hashtag: '#FitnessGoals' },
+                    { name: 'Transformation Post', hashtag: '#GymLife' },
+                    { name: 'Training Tips', hashtag: '#Transformation' },
+                    { name: 'Nutrition Guide', hashtag: '#HealthyLifestyle' },
+                    { name: 'Gym Motivation', hashtag: '#Workout' },
+                    { name: 'Yoga Pose', hashtag: '#FitnessMotivation' },
+                    { name: 'Healthy Lifestyle', hashtag: '#ProgressPics' },
+                    { name: 'Fitness Community', hashtag: '#FitnessCommunity' }
+                ],
+
+                'twitter_Technology': [
+                    { name: 'Claude AI 3.5 Sonnet Release', hashtag: '#Technology' },
+                    { name: 'OpenAI GPT-5 Rumors', hashtag: '#AI' },
+                    { name: 'Nvidia RTX 50 Series Leak', hashtag: '#Tech' },
+                    { name: 'iOS 18 Developer Beta', hashtag: '#Coding' },
+                    { name: 'Rust Programming Innovation', hashtag: '#OpenSource' },
+                    { name: 'Chrome Security Patch', hashtag: '#DevNews' },
+                    { name: 'GitHub Copilot Enterprise', hashtag: '#Innovation' },
+                    { name: 'Web Summit Europe 2025', hashtag: '#SoftwareDev' },
+                    { name: 'Bitcoin Surge Analysis', hashtag: '#StartUp' },
+                    { name: 'Quantum Computing Breakthrough', hashtag: '#FutureOfTech' }
+                ],
+                'twitter_Fun': [
+                    { name: 'Funny Tweet Thread', hashtag: '#Twitter' },
+                    { name: 'Meme Template', hashtag: '#Funny' },
+                    { name: 'Witty Joke', hashtag: '#Meme' },
+                    { name: 'Relatable Post', hashtag: '#Humor' },
+                    { name: 'Trending Humor', hashtag: '#Trending' },
+                    { name: 'Comedy Thread', hashtag: '#FunnyTweets' },
+                    { name: 'Funny Screenshot', hashtag: '#ComedyThread' },
+                    { name: 'Viral Moment', hashtag: '#ViralTweet' },
+                    { name: 'Twitter Humor', hashtag: '#TwitterJokes' },
+                    { name: 'Punchline Tweet', hashtag: '#LolTwitter' }
+                ],
+                'twitter_Sports': [
+                    { name: 'Game Highlight', hashtag: '#Sports' },
+                    { name: 'Score Update', hashtag: '#Twitter' },
+                    { name: 'Player Analysis', hashtag: '#SportsNews' },
+                    { name: 'Team News', hashtag: '#GameDay' },
+                    { name: 'Sports Take', hashtag: '#TeamSpirit' },
+                    { name: 'Championship Thread', hashtag: '#ProAthlete' },
+                    { name: 'Sports Opinion', hashtag: '#Championships' },
+                    { name: 'Athlete Achievement', hashtag: '#SportsTalk' },
+                    { name: 'League News', hashtag: '#FantasyFootball' },
+                    { name: 'Fantasy Sports', hashtag: '#SportsAnalysis' }
+                ],
+                'twitter_Gaming': [
+                    { name: 'Game Release Hype', hashtag: '#Gaming' },
+                    { name: 'Esports News', hashtag: '#Twitter' },
+                    { name: 'Gaming Opinion', hashtag: '#Esports' },
+                    { name: 'Stream Announcement', hashtag: '#GameNews' },
+                    { name: 'Gaming Moment', hashtag: '#ProGamer' },
+                    { name: 'Pro Player News', hashtag: '#Streaming' },
+                    { name: 'Tournament Update', hashtag: '#TwitchStreamer' },
+                    { name: 'Game Update', hashtag: '#GamersUnite' },
+                    { name: 'Gaming Community', hashtag: '#CompetitiveGaming' },
+                    { name: 'Streamer News', hashtag: '#GamingCommunity' }
+                ],
+                'twitter_Music': [
+                    { name: 'Artist Announcement', hashtag: '#Music' },
+                    { name: 'Album Release', hashtag: '#Twitter' },
+                    { name: 'Concert Info', hashtag: '#NewMusic' },
+                    { name: 'Music News', hashtag: '#ArtistNews' },
+                    { name: 'Collaboration Hype', hashtag: '#MusicRelease' },
+                    { name: 'Chart Update', hashtag: '#Album' },
+                    { name: 'Music Industry Take', hashtag: '#Concert' },
+                    { name: 'New Release', hashtag: '#MusicIndustry' },
+                    { name: 'Music Festival', hashtag: '#Musician' },
+                    { name: 'Musician Update', hashtag: '#MusicCommunity' }
+                ],
+
+                'reddit_Gaming': [
+                    { name: 'Baldurs Gate 3 Build Optimization', hashtag: '#Gaming' },
+                    { name: 'Helldivers 2 Strategy Community', hashtag: '#Reddit' },
+                    { name: 'League of Legends Pro Analysis', hashtag: '#Esports' },
+                    { name: 'Elden Ring Boss Guide Discussion', hashtag: '#GameCommunity' },
+                    { name: 'Gaming Setup Memes 2025', hashtag: '#ProGamer' },
+                    { name: 'PC Gaming Performance Optimization', hashtag: '#GamingReddit' },
+                    { name: 'Speedrunning Dark Souls Record', hashtag: '#GameDiscussion' },
+                    { name: 'Counter-Strike Pro Tournament', hashtag: '#StrategyGuide' },
+                    { name: 'Game Patch Controversy', hashtag: '#GamingNews' },
+                    { name: 'Palworld Release Hype', hashtag: '#CommunityPost' }
+                ],
+                'reddit_Anime': [
+                    { name: 'Anime Episode Discussion', hashtag: '#Anime' },
+                    { name: 'Manga Chapter Analysis', hashtag: '#Reddit' },
+                    { name: 'Anime Meme Post', hashtag: '#Manga' },
+                    { name: 'Character Tier List', hashtag: '#AnimeFan' },
+                    { name: 'Anime Theory Deep Dive', hashtag: '#AnimeLovers' },
+                    { name: 'Fan Art Showcase', hashtag: '#Otaku' },
+                    { name: 'Series Recommendation', hashtag: '#AnimeMeme' },
+                    { name: 'Anime News Update', hashtag: '#FanArt' },
+                    { name: 'Cosplay Photo', hashtag: '#AnimeNews' },
+                    { name: 'Anime Ranking', hashtag: '#CommunityDiscussion' }
+                ],
+                'reddit_Technology': [
+                    { name: 'Tech News Discussion', hashtag: '#Technology' },
+                    { name: 'Programming Help Thread', hashtag: '#Reddit' },
+                    { name: 'AI Development Post', hashtag: '#Programming' },
+                    { name: 'Software Review', hashtag: '#OpenSource' },
+                    { name: 'Tech Career Advice', hashtag: '#DevNews' },
+                    { name: 'Open Source Project', hashtag: '#CodeReview' },
+                    { name: 'Bug Report', hashtag: '#TechSupport' },
+                    { name: 'Tech Opinion', hashtag: '#Innovation' },
+                    { name: 'Innovation Discussion', hashtag: '#StartUp' },
+                    { name: 'Dev Environment Setup', hashtag: '#CommunityHelp' }
+                ],
+                'reddit_Travel': [
+                    { name: 'Travel Plan Discussion', hashtag: '#Travel' },
+                    { name: 'Destination Recommendation', hashtag: '#Reddit' },
+                    { name: 'Budget Travel Tips', hashtag: '#Backpacking' },
+                    { name: 'Travel Story', hashtag: '#Adventure' },
+                    { name: 'Hotel Review', hashtag: '#TravelTips' },
+                    { name: 'Backpacking Route', hashtag: '#Destination' },
+                    { name: 'Travel Photography', hashtag: '#BudgetTravel' },
+                    { name: 'Local Guide', hashtag: '#TravelPhotography' },
+                    { name: 'Travel Budget', hashtag: '#ExploreMore' },
+                    { name: 'Adventure Planning', hashtag: '#CommunityTips' }
+                ],
+
+                'pinterest_Travel': [
+                    { name: 'Beach Vacation Ideas', hashtag: '#Travel' },
+                    { name: 'Mountain Adventure', hashtag: '#Pinterest' },
+                    { name: 'City Travel Guide', hashtag: '#TravelInspo' },
+                    { name: 'Hotel Inspiration', hashtag: '#Wanderlust' },
+                    { name: 'Travel Outfit Ideas', hashtag: '#Adventure' },
+                    { name: 'Packing Tips', hashtag: '#BucketList' },
+                    { name: 'Budget Travel Hacks', hashtag: '#TravelTips' },
+                    { name: 'Hidden Gems', hashtag: '#Destination' },
+                    { name: 'Adventure Checklist', hashtag: '#Explore' },
+                    { name: 'Itinerary Planning', hashtag: '#TravelPhotography' }
+                ],
+                'pinterest_Fashion': [
+                    { name: 'Style Inspiration Board', hashtag: '#Fashion' },
+                    { name: 'Outfit Combinations', hashtag: '#Pinterest' },
+                    { name: 'Fashion Trend', hashtag: '#StyleInspo' },
+                    { name: 'Designer Collection', hashtag: '#OOTD' },
+                    { name: 'Seasonal Fashion', hashtag: '#FashionTrend' },
+                    { name: 'Casual Look Ideas', hashtag: '#Designer' },
+                    { name: 'Formal Wear', hashtag: '#Fashionista' },
+                    { name: 'Boho Style', hashtag: '#StyleBoard' },
+                    { name: 'Minimalist Fashion', hashtag: '#LookBook' },
+                    { name: 'Accessory Ideas', hashtag: '#PersonalStyle' }
+                ],
+                'pinterest_Food': [
+                    { name: 'Healthy Recipe Ideas', hashtag: '#Food' },
+                    { name: 'Dessert Inspiration', hashtag: '#Pinterest' },
+                    { name: 'Meal Prep Ideas', hashtag: '#Recipe' },
+                    { name: 'Quick Breakfast', hashtag: '#Foodie' },
+                    { name: 'Dinner Ideas', hashtag: '#HealthyRecipes' },
+                    { name: 'Cake Designs', hashtag: '#DessertIdeas' },
+                    { name: 'Food Photography', hashtag: '#MealPrep' },
+                    { name: 'Cooking Tips', hashtag: '#CookingIdeas' },
+                    { name: 'Restaurant Ideas', hashtag: '#FoodBlog' },
+                    { name: 'Snack Ideas', hashtag: '#Delicious' }
+                ],
+                'pinterest_Fitness': [
+                    { name: 'Workout Routines', hashtag: '#Fitness' },
+                    { name: 'Fitness Motivation', hashtag: '#Pinterest' },
+                    { name: 'Health Tips', hashtag: '#Workout' },
+                    { name: 'Yoga Poses', hashtag: '#HealthyLifestyle' },
+                    { name: 'Weight Loss Ideas', hashtag: '#FitnessGoals' },
+                    { name: 'Gym Exercises', hashtag: '#Motivation' },
+                    { name: 'Home Workout', hashtag: '#YogaPoses' },
+                    { name: 'Nutrition Plan', hashtag: '#MealPrepIdeas' },
+                    { name: 'Transformation Ideas', hashtag: '#TransformationGoals' },
+                    { name: 'Health Goals', hashtag: '#HealthTips' }
+                ],
+
+                'linkedin_Technology': [
+                    { name: 'Career Growth Article', hashtag: '#LinkedIn' },
+                    { name: 'Tech Leadership Post', hashtag: '#Technology' },
+                    { name: 'Industry Trend Analysis', hashtag: '#Career' },
+                    { name: 'Professional Network', hashtag: '#Business' },
+                    { name: 'Innovation Announcement', hashtag: '#Leadership' },
+                    { name: 'Career Development Tips', hashtag: '#Innovation' },
+                    { name: 'Business Analysis Report', hashtag: '#Networking' },
+                    { name: 'Startup Journey', hashtag: '#Professional' },
+                    { name: 'Tech Interview Prep', hashtag: '#CareerGrowth' },
+                    { name: 'Professional Development', hashtag: '#TechJobs' }
+                ],
+
+                'twitch_Gaming': [
+                    { name: 'Live Game Stream', hashtag: '#Twitch' },
+                    { name: 'Competitive Tournament', hashtag: '#Gaming' },
+                    { name: 'Game Speedrun', hashtag: '#LiveStream' },
+                    { name: 'Community Gameplay', hashtag: '#Esports' },
+                    { name: 'Pro Player Stream', hashtag: '#StreamerLife' },
+                    { name: 'Tournament Coverage', hashtag: '#TwitchStreamer' },
+                    { name: 'Gameplay Highlights', hashtag: '#GameStream' },
+                    { name: 'Interactive Stream', hashtag: '#Competitive' },
+                    { name: 'Challenge Run', hashtag: '#GamingCommunity' },
+                    { name: 'Casual Gaming', hashtag: '#Trending' }
+                ],
+
+                'snapchat_Challenge': [
+                    { name: 'Popular Snap Filter', hashtag: '#Snapchat' },
+                    { name: 'Face Filter Trend', hashtag: '#Challenge' },
+                    { name: 'Dance Challenge', hashtag: '#Filter' },
+                    { name: 'Transition Filter', hashtag: '#SnapChallenge' },
+                    { name: 'Effect Trending', hashtag: '#Trending' },
+                    { name: 'Snap Streak Goal', hashtag: '#FilterTrend' },
+                    { name: 'Story Challenge', hashtag: '#Viral' },
+                    { name: 'Filter Recreation', hashtag: '#SocialMedia' },
+                    { name: 'Challenge Video', hashtag: '#Fun' },
+                    { name: 'Trending Filter', hashtag: '#SnapTrend' }
+                ],
+
+                'bereal_Vlog': [
+                    { name: 'Real Morning Moment', hashtag: '#BeReal' },
+                    { name: 'Authentic Daily Shot', hashtag: '#RealMoment' },
+                    { name: 'Unfiltered Life Post', hashtag: '#Authentic' },
+                    { name: 'Day in Life', hashtag: '#UnfilteredLife' },
+                    { name: 'Natural Reaction Video', hashtag: '#RealContent' },
+                    { name: 'Real Moment Capture', hashtag: '#DailyLife' },
+                    { name: 'Morning Routine Real', hashtag: '#CandidMoment' },
+                    { name: 'Evening Moment', hashtag: '#AuthenticContent' },
+                    { name: 'With Friends Real', hashtag: '#NoFilter' },
+                    { name: 'Candid Life Shot', hashtag: '#BeRealApp' }
+                ]
+            };
+
+            const platform = selectedPlatform.id;
+            const contentObj = selectedContent;
+            const contentName = typeof contentObj === 'string' ? contentObj : (contentObj.name || String(contentObj));
+            const pairKey = `${platform}_${contentName}`;
+
+            console.log('🔍 Looking for pair key:', pairKey);
+            console.log('📦 Available pairs:', Object.keys(pairData).length);
+
+            // Get data for this specific pair, or generate default
+            let data = pairData[pairKey];
+
+            if (!data) {
+                console.log('⚠️ No data found for', pairKey, '- generating default');
+                data = [
+                    { name: `${selectedPlatform.name} ${contentName}`, hashtag: '#Trending' },
+                    { name: `Top ${contentName} Trend`, hashtag: '#Viral' },
+                    { name: `Viral ${contentName}`, hashtag: '#FYP' },
+                    { name: `Trending ${contentName} Topic`, hashtag: '#Popular' },
+                    { name: `Popular ${contentName}`, hashtag: '#Hot' },
+                    { name: `${selectedPlatform.name} ${contentName} Content`, hashtag: '#OnTrend' },
+                    { name: `Best ${contentName}`, hashtag: '#Explore' },
+                    { name: `Amazing ${contentName}`, hashtag: '#Amazing' },
+                    { name: `Awesome ${contentName} Content`, hashtag: '#Cool' },
+                    { name: `${contentName} Highlight`, hashtag: '#Awesome' }
+                ];
+            }
+
+            // Create top 10 trending items with proper pairing
+            const topItems = [];
+            for (let i = 0; i < Math.min(10, data.length); i++) {
+                topItems.push({
+                    name: data[i].name,
+                    hashtag: data[i].hashtag,
+                    count: Math.floor(Math.random() * (50000 - 5000) + 5000)
+                });
+            }
+
+            const sortedItems = topItems.sort((a, b) => b.count - a.count);
+            console.log('✅ Generated', sortedItems.length, 'trending items');
+
+            return {
+                topItems: sortedItems,
+                contentType: contentName,
+                platformName: platform
+            };
+        }
+
+        function createTrendChart(trendingData) {
+            // Wait for Chart.js to be available
+            if (typeof Chart === 'undefined') {
+                console.warn('⏳ Waiting for Chart.js library to load...');
+                setTimeout(() => createTrendChart(trendingData), 500);
+                return;
+            }
+
+            // Get canvas element
+            const canvas = document.getElementById('trendChart');
+            if (!canvas) {
+                console.error('❌ Canvas element not found!');
+                return;
+            }
+
+            // Destroy existing chart if any
+            if (trendChart) {
+                trendChart.destroy();
+                trendChart = null;
+            }
+
+            const ctx = canvas.getContext('2d');
+
+            // Prepare chart data
+            const chartLabels = trendingData.topItems.map((item, idx) => {
+                return item.name.substring(0, 20);
+            });
+
+            const chartData = trendingData.topItems.map(item => parseInt(item.count) || 0);
+            const contentName = typeof trendingData.contentType === 'string' ? trendingData.contentType : 'Trending';
+            const platformName = selectedPlatform.name || 'Platform';
+
+            console.log('✅ Creating chart...');
+            console.log('Chart Labels:', chartLabels);
+            console.log('Chart Data:', chartData);
+
+            try {
+                trendChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: chartLabels,
+                        datasets: [{
+                            label: `${contentName} Trending Count`,
+                            data: chartData,
+                            backgroundColor: [
+                                '#6678ee',
+                                '#764ba2',
+                                '#9966ff',
+                                '#66b6ff',
+                                '#66ffb2',
+                                '#ff9f40',
+                                '#ff6384',
+                                '#36a2eb',
+                                '#4bc0c0',
+                                '#ffcd56'
+                            ],
+                            borderColor: [
+                                '#667eea',
+                                '#764ba2',
+                                '#9966ff',
+                                '#66b6ff',
+                                '#66ffb2',
+                                '#ff9f40',
+                                '#ff6384',
+                                '#36a2eb',
+                                '#4bc0c0',
+                                '#ffcd56'
+                            ],
+                            borderWidth: 2,
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                labels: {
+                                    font: { size: 12, weight: 'bold' },
+                                    padding: 10,
+                                    color: '#333'
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: `📊 Top 10 ${contentName} Trends - ${platformName}`,
+                                font: { size: 14, weight: 'bold' },
+                                color: '#667eea',
+                                padding: 10
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: '#555',
+                                    font: { size: 10 }
+                                },
+                                grid: {
+                                    color: 'rgba(200, 200, 200, 0.1)',
+                                    drawBorder: true
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#555',
+                                    font: { size: 9 },
+                                    maxRotation: 45,
+                                    minRotation: 0
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+                console.log('✅ Chart created successfully!');
+            } catch (err) {
+                console.error('❌ Error creating chart:', err);
+                console.error('Stack:', err.stack);
+            }
+        }
+
+        function downloadResults() {
+            if (!uploadedData.length) {
+                showModal('No data to download!');
+                return;
+            }
+
+            const csvContent = convertToCSV(uploadedData);
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `trends_${selectedPlatform.id}_${selectedContent.name}_${Date.now()}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+
+            showModal('✅ Dataset downloaded successfully! 📥');
+        }
+
+        function convertToCSV(data) {
+            if (!data.length) return '';
+            const headers = Object.keys(data[0]);
+            const csv = [headers.join(','), ...data.map(row =>
+                headers.map(header => `"${row[header] || ''}"`.replace(/"/g, '""')).join(',')
+            )];
+            return csv.join('\n');
+        }
+
+        function showModal(message) {
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('successModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('successModal').classList.remove('active');
+        }
+
+        // Close modal on background click
+        document.getElementById('successModal').addEventListener('click', function (e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+
+</html>

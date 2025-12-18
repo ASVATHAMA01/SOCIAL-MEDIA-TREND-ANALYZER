@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Analytics - Social Media Trend Analyzer 📊</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .control-group input,
+        .control-group select {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            align-self: flex-end;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .chart-section {
+            margin-bottom: 40px;
+        }
+
+        .chart-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .table-section {
+            margin-bottom: 40px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95em;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .export-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            margin-top: 20px;
+        }
+
+        .emoji {
+            font-size: 1.2em;
+            margin-right: 8px;
+        }
+
+        .message {
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+
+            table {
+                font-size: 0.8em;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Advanced Analytics Dashboard</h1>
+            <p>Deep dive into your trending data</p>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="fileInput"><span class="emoji">📁</span>Upload CSV</label>
+                <input type="file" id="fileInput" accept=".csv">
+            </div>
+            <div class="control-group">
+                <label for="platformFilter"><span class="emoji">📱</span>Platform</label>
+                <select id="platformFilter">
+                    <option value="">All Platforms</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="contentFilter"><span class="emoji">🎬</span>Content Type</label>
+                <select id="contentFilter">
+                    <option value="">All Content</option>
+                </select>
+            </div>
+            <button class="btn" onclick="analyzeData()"><span class="emoji">⚙️</span>Analyze</button>
+            <button class="btn export-btn" onclick="exportData()"><span class="emoji">⬇️</span>Export</button>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="chart-section">
+            <div class="chart-title"><span class="emoji">📈</span>Engagement Trends</div>
+            <div class="chart-container">
+                <canvas id="engagementChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <div class="chart-title"><span class="emoji">🏷️</span>Top Hashtags by Usage</div>
+            <div class="chart-container">
+                <canvas id="hashtagChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <div class="chart-title"><span class="emoji">🎵</span>Most Popular Songs</div>
+            <div class="chart-container">
+                <canvas id="songChart"></canvas>
+            </div>
+        </div>
+
+        <div class="table-section">
+            <div class="chart-title"><span class="emoji">📋</span>Detailed Data</div>
+            <div class="table-wrapper">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>Platform</th>
+                            <th>Content Type</th>
+                            <th>Song</th>
+                            <th>Artist</th>
+                            <th>Hashtag</th>
+                            <th>Usage</th>
+                            <th>Engagement</th>
+                            <th>Region</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/papa-parse/5.4.1/papaparse.min.js"></script>
+    <script>
+        let allData = [];
+        let filteredData = [];
+        let charts = {};
+
+        // Initialize
+        document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            Papa.parse(file, {
+                header: true,
+                complete: (results) => {
+                    allData = results.data.filter(row => Object.values(row).some(val => val));
+                    updateFilters();
+                    analyzeData();
+                    showMessage(`✅ Loaded ${allData.length} records`, 'success');
+                },
+                error: (error) => {
+                    showMessage(`❌ Error: ${error.message}`, 'error');
+                }
+            });
+        }
+
+        function updateFilters() {
+            const platforms = [...new Set(allData.map(row => row.platform).filter(Boolean))];
+            const contents = [...new Set(allData.map(row => row.content_type).filter(Boolean))];
+
+            const platformSelect = document.getElementById('platformFilter');
+            const contentSelect = document.getElementById('contentFilter');
+
+            platforms.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p;
+                option.textContent = p;
+                platformSelect.appendChild(option);
+            });
+
+            contents.forEach(c => {
+                const option = document.createElement('option');
+                option.value = c;
+                option.textContent = c;
+                contentSelect.appendChild(option);
+            });
+        }
+
+        function analyzeData() {
+            if (allData.length === 0) {
+                showMessage('⚠️ Please upload a file first', 'error');
+                return;
+            }
+
+            const platformFilter = document.getElementById('platformFilter').value;
+            const contentFilter = document.getElementById('contentFilter').value;
+
+            filteredData = allData.filter(row => {
+                if (platformFilter && row.platform !== platformFilter) return false;
+                if (contentFilter && row.content_type !== contentFilter) return false;
+                return true;
+            });
+
+            updateStats();
+            createCharts();
+            updateTable();
+            showMessage(`✅ Analyzed ${filteredData.length} records`, 'success');
+        }
+
+        function updateStats() {
+            const totalEngagement = filteredData.reduce((sum, row) => sum + (parseInt(row.engagement) || 0), 0);
+            const totalUsage = filteredData.reduce((sum, row) => sum + (parseInt(row.usage_count) || 0), 0);
+            const uniqueSongs = new Set(filteredData.map(row => row.song_name).filter(Boolean)).size;
+            const avgEngagement = filteredData.length > 0 ? Math.round(totalEngagement / filteredData.length) : 0;
+
+            const statsHTML = `
+                <div class="stat-card">
+                    <span class="emoji">📊</span>
+                    <div class="stat-label">Total Records</div>
+                    <div class="stat-value">${filteredData.length}</div>
+                </div>
+                <div class="stat-card">
+                    <span class="emoji">🎯</span>
+                    <div class="stat-label">Total Engagement</div>
+                    <div class="stat-value">${(totalEngagement / 1000000).toFixed(1)}M</div>
+                </div>
+                <div class="stat-card">
+                    <span class="emoji">🏷️</span>
+                    <div class="stat-label">Total Hashtag Usage</div>
+                    <div class="stat-value">${(totalUsage / 1000).toFixed(0)}K</div>
+                </div>
+                <div class="stat-card">
+                    <span class="emoji">🎵</span>
+                    <div class="stat-label">Unique Songs</div>
+                    <div class="stat-value">${uniqueSongs}</div>
+                </div>
+                <div class="stat-card">
+                    <span class="emoji">⭐</span>
+                    <div class="stat-label">Avg Engagement</div>
+                    <div class="stat-value">${(avgEngagement / 1000).toFixed(0)}K</div>
+                </div>
+            `;
+
+            document.getElementById('statsGrid').innerHTML = statsHTML;
+        }
+
+        function createCharts() {
+            // Platform Engagement
+            const platformData = {};
+            filteredData.forEach(row => {
+                if (!platformData[row.platform]) platformData[row.platform] = 0;
+                platformData[row.platform] += parseInt(row.engagement) || 0;
+            });
+
+            createOrUpdateChart('engagementChart', {
+                type: 'bar',
+                labels: Object.keys(platformData),
+                data: Object.values(platformData),
+                label: 'Engagement by Platform',
+                backgroundColor: [
+                    'rgba(102, 126, 234, 0.7)',
+                    'rgba(118, 75, 162, 0.7)',
+                    'rgba(153, 102, 255, 0.7)',
+                    'rgba(102, 182, 255, 0.7)',
+                    'rgba(102, 255, 178, 0.7)'
+                ]
+            });
+
+            // Top Hashtags
+            const hashtagData = {};
+            filteredData.forEach(row => {
+                if (!hashtagData[row.hashtag]) hashtagData[row.hashtag] = 0;
+                hashtagData[row.hashtag] += parseInt(row.usage_count) || 0;
+            });
+
+            const topHashtags = Object.entries(hashtagData)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+
+            createOrUpdateChart('hashtagChart', {
+                type: 'doughnut',
+                labels: topHashtags.map(h => h[0]),
+                data: topHashtags.map(h => h[1]),
+                label: 'Hashtag Usage'
+            });
+
+            // Top Songs
+            const songData = {};
+            filteredData.forEach(row => {
+                if (!songData[row.song_name]) songData[row.song_name] = 0;
+                songData[row.song_name] += parseInt(row.engagement) || 0;
+            });
+
+            const topSongs = Object.entries(songData)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8);
+
+            createOrUpdateChart('songChart', {
+                type: 'horizontalBar',
+                labels: topSongs.map(s => s[0]),
+                data: topSongs.map(s => s[1]),
+                label: 'Song Engagement'
+            });
+        }
+
+        function createOrUpdateChart(canvasId, config) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            if (charts[canvasId]) {
+                charts[canvasId].destroy();
+            }
+
+            const chartConfig = {
+                type: config.type === 'horizontalBar' ? 'bar' : config.type,
+                data: {
+                    labels: config.labels,
+                    datasets: [{
+                        label: config.label,
+                        data: config.data,
+                        backgroundColor: config.backgroundColor || 'rgba(102, 126, 234, 0.7)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: config.type === 'doughnut'
+                        }
+                    },
+                    scales: config.type === 'horizontalBar' ? {
+                        x: { beginAtZero: true },
+                        y: {}
+                    } : {
+                        y: { beginAtZero: true }
+                    }
+                }
+            };
+
+            if (config.type === 'horizontalBar') {
+                chartConfig.options.indexAxis = 'y';
+            }
+
+            charts[canvasId] = new Chart(ctx, chartConfig);
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            filteredData.slice(0, 50).forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.platform || '-'}</td>
+                    <td>${row.content_type || '-'}</td>
+                    <td>${row.song_name || '-'}</td>
+                    <td>${row.artist || '-'}</td>
+                    <td><strong>${row.hashtag || '-'}</strong></td>
+                    <td>${row.usage_count || '0'}</td>
+                    <td>${row.engagement || '0'}</td>
+                    <td>${row.region || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function exportData() {
+            if (filteredData.length === 0) {
+                showMessage('⚠️ No data to export', 'error');
+                return;
+            }
+
+            const csv = convertToCSV(filteredData);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `analytics_${Date.now()}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+
+            showMessage('✅ Data exported successfully!', 'success');
+        }
+
+        function convertToCSV(data) {
+            if (!data.length) return '';
+            const headers = Object.keys(data[0]);
+            const csv = [headers.join(','), ...data.map(row => 
+                headers.map(header => `"${row[header] || ''}"`.replace(/"/g, '""')).join(',')
+            )];
+            return csv.join('\n');
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = `message show ${type}`;
+            setTimeout(() => msg.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
